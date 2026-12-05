@@ -8,9 +8,9 @@ if (ffmpegPath) {
 }
 
 /**
- * Converts M:SS or H:MM:SS timestamp into SRT format HH:MM:SS,000.
+ * Converts M:SS or H:MM:SS timestamp into total milliseconds.
  */
-function toSrtTimestamp(ts) {
+function toMs(ts) {
   const parts = String(ts).trim().split(':').map(Number);
   let hours = 0;
   let minutes = 0;
@@ -22,35 +22,86 @@ function toSrtTimestamp(ts) {
     [hours, minutes, seconds] = parts;
   }
 
-  const pad = (n) => String(Math.floor(n || 0)).padStart(2, '0');
-  return `${pad(hours)}:${pad(minutes)}:${pad(seconds)},000`;
+  return Math.max(0, Math.round(((hours || 0) * 3600 + (minutes || 0) * 60 + (seconds || 0)) * 1000));
 }
 
 /**
- * Generates an .srt file from database caption rows.
- * For "engaging" style, emphasizes the last word on its own larger line.
+ * Formats milliseconds into SRT timestamp HH:MM:SS,mmm.
+ */
+function msToSrtTimestamp(ms) {
+  const total = Math.max(0, Math.round(ms));
+  const hours = Math.floor(total / 3600000);
+  const minutes = Math.floor((total % 3600000) / 60000);
+  const seconds = Math.floor((total % 60000) / 1000);
+  const millis = total % 1000;
+  const pad = (n, len = 2) => String(n).padStart(len, '0');
+  return `${pad(hours)}:${pad(minutes)}:${pad(seconds)},${pad(millis, 3)}`;
+}
+
+/**
+ * Returns ASS animation override tags for the selected template.
+ */
+function getAnimationTag(animation) {
+  switch (animation) {
+    case 'pop':
+      return '{\\fscx75\\fscy75\\t(0,90,\\fscx108\\fscy108)\\t(90,160,\\fscx100\\fscy100)}';
+    case 'fade':
+      return '{\\fad(120,80)}';
+    case 'glow':
+      return '{\\bord4\\blur3\\fscx90\\fscy90\\t(0,120,\\fscx100\\fscy100)}';
+    case 'slide':
+      return '{\\fad(80,60)\\fscx95\\fscy95\\t(0,100,\\fscx100\\fscy100)}';
+    case 'engaging':
+      return '{\\fscx82\\fscy82\\t(0,100,\\fscx104\\fscy104)\\t(100,170,\\fscx100\\fscy100)}';
+    default:
+      return '{\\fscx85\\fscy85\\t(0,100,\\fscx100\\fscy100)}';
+  }
+}
+
+/**
+ * Generates a word-by-word / short-chunk animated .srt file from database caption rows.
  */
 function writeSrtFile(captions, srtPath, template) {
-  const isEngaging = template?.animation === 'engaging';
-  const content = captions
-    .map((cap, idx) => {
-      const start = toSrtTimestamp(cap.start_time || cap.start);
-      const end = toSrtTimestamp(cap.end_time || cap.end);
-      let text = String(cap.text || '').trim();
+  const anim = template?.animation || 'pop';
+  const animTag = getAnimationTag(anim);
+  const isEngaging = anim === 'engaging';
+  const chunkSize = isEngaging ? 3 : 2; // 2 words at a time (or 3 for engaging)
 
-      if (isEngaging) {
-        const words = text.split(/\s+/);
-        if (words.length > 1) {
-          const lastWord = words.pop();
-          text = `${words.join(' ')}\n{\\fs36\\b1\\c&HFFE8CF&}${lastWord}`;
-        }
+  const entries = [];
+  let index = 1;
+
+  for (const cap of captions) {
+    const startMs = toMs(cap.start_time || cap.start);
+    const endMs = Math.max(startMs + 400, toMs(cap.end_time || cap.end));
+    const words = String(cap.text || '').trim().split(/\s+/).filter(Boolean);
+    if (words.length === 0) continue;
+
+    const chunks = [];
+    for (let i = 0; i < words.length; i += chunkSize) {
+      chunks.push(words.slice(i, i + chunkSize));
+    }
+
+    const totalDuration = endMs - startMs;
+    const stepMs = totalDuration / chunks.length;
+
+    chunks.forEach((chunkWords, cIdx) => {
+      const cStart = startMs + cIdx * stepMs;
+      const cEnd = startMs + (cIdx + 1) * stepMs;
+
+      let lineText = chunkWords.join(' ');
+      if (isEngaging && chunkWords.length > 1) {
+        const lastWord = chunkWords[chunkWords.length - 1];
+        const lead = chunkWords.slice(0, -1).join(' ');
+        lineText = `${lead}\n{\\fs32\\b1\\c&HFFE8CF&}${lastWord}`;
       }
 
-      return `${idx + 1}\n${start} --> ${end}\n${text}\n`;
-    })
-    .join('\n');
+      entries.push(
+        `${index++}\n${msToSrtTimestamp(cStart)} --> ${msToSrtTimestamp(cEnd)}\n${animTag}${lineText}\n`
+      );
+    });
+  }
 
-  fs.writeFileSync(srtPath, content, 'utf8');
+  fs.writeFileSync(srtPath, entries.join('\n'), 'utf8');
   return srtPath;
 }
 
