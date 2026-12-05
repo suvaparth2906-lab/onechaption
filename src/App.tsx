@@ -154,9 +154,15 @@ export function App() {
             </span>
 
             <GlassButton variant="ghost" size="sm" onClick={() => setModalOpen(true)}>
-              Docs
+              How it works
             </GlassButton>
-            <GlassButton variant="primary" size="sm" onClick={() => setModalOpen(true)}>
+            <GlassButton
+              variant="primary"
+              size="sm"
+              onClick={() =>
+                document.getElementById('caption-studio')?.scrollIntoView({ behavior: 'smooth' })
+              }
+            >
               Launch App
             </GlassButton>
           </div>
@@ -183,7 +189,7 @@ export function App() {
         </section>
 
         {/* Upload & Caption Studio Card */}
-        <section className="glass p-6 sm:p-8 mb-16">
+        <section id="caption-studio" className="glass p-6 sm:p-8 mb-16">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
             <div>
               <h2 className="text-xl font-semibold text-glass flex items-center gap-2">
@@ -286,16 +292,17 @@ export function App() {
       <GlassModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title="OneChaption Liquid Glass"
+        title="How OneChaption Works"
       >
-        <p className="text-sm leading-relaxed">
-          Your frontend is connected to the OneChaption backend at{' '}
-          <code className="text-pink-300">{API_BASE}</code>. Drop a video in the Caption Studio
-          to transcribe audio with Gemini, apply a template, and download your compressed MP4!
-        </p>
+        <ol className="list-decimal list-inside space-y-2 text-sm leading-relaxed">
+          <li>Drop any MP4, MOV, or AVI video (up to 2GB) in the Caption Studio.</li>
+          <li>Gemini transcribes the audio track automatically.</li>
+          <li>Pick a caption style and click <strong>Apply Style &amp; Render</strong>.</li>
+          <li>Preview and download your compressed MP4 (under 1GB).</li>
+        </ol>
         <div className="mt-6 flex justify-end gap-3">
-          <GlassButton variant="ghost" size="sm" onClick={() => setModalOpen(false)}>
-            Close
+          <GlassButton variant="primary" size="sm" onClick={() => setModalOpen(false)}>
+            Got it
           </GlassButton>
         </div>
       </GlassModal>
