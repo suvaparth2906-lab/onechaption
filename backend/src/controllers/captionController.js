@@ -36,9 +36,20 @@ async function applyCaptionStyle(req, res) {
       return res.status(404).json({ error: 'No captions found for this video.' });
     }
 
-    // 3. Fetch selected template (or use custom image-extracted template)
+    // 3. Fetch selected template (or upsert custom image-extracted template)
     let template = custom_template || null;
-    if (!template) {
+    if (template) {
+      await supabase.from('templates').upsert({
+        id: String(template.id),
+        name: template.name || 'Custom Image Style',
+        font: template.font || 'Impact',
+        color: template.color || '#FFFFFF',
+        size: Number(template.size) || 48,
+        position: template.position || 'bottom',
+        animation: template.animation || 'pop',
+        preview_image_url: template.preview_image || null,
+      });
+    } else {
       const { data: dbTemplate, error: tplErr } = await supabase
         .from('templates')
         .select('*')
