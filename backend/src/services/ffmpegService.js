@@ -69,7 +69,10 @@ function writeSrtFile(captions, srtPath, template, customStyle = {}) {
   const chunkSize = isEngaging ? 3 : 2;
 
   const hasPos = typeof customStyle.posX === 'number' && typeof customStyle.posY === 'number';
-  const posTag = hasPos ? `{\\pos(${Math.round(customStyle.posX)},${Math.round(customStyle.posY)})}` : '';
+  // ASS subtitles default to PlayRes 384x288; map percentage (0-100) into 384x288
+  const assX = hasPos ? Math.round((Math.min(95, Math.max(5, customStyle.posX)) / 100) * 384) : 192;
+  const assY = hasPos ? Math.round((Math.min(95, Math.max(10, customStyle.posY)) / 100) * 288) : 250;
+  const posTag = hasPos ? `{\\pos(${assX},${assY})}` : '';
 
   const entries = [];
   let index = 1;

@@ -30,8 +30,8 @@ export function App() {
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('1');
   const [videoId, setVideoId] = useState<string | null>(null);
   const [captions, setCaptions] = useState<{ id?: string; start: string; end: string; text: string }[]>([]);
-  const [posX, setPosX] = useState<number>(540);
-  const [posY, setPosY] = useState<number>(1550);
+  const [posX, setPosX] = useState<number>(50);
+  const [posY, setPosY] = useState<number>(82);
   const [scaleZ, setScaleZ] = useState<number>(1.0);
   const [renderedUrl, setRenderedUrl] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
@@ -329,22 +329,22 @@ export function App() {
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
               <label className="flex flex-col gap-1.5 text-white/85">
-                <span>X Position: {posX}px</span>
+                <span>X Position: {posX}%</span>
                 <input
                   type="range"
-                  min={100}
-                  max={1820}
+                  min={10}
+                  max={90}
                   value={posX}
                   onChange={(e) => setPosX(Number(e.target.value))}
                   className="accent-pink-400"
                 />
               </label>
               <label className="flex flex-col gap-1.5 text-white/85">
-                <span>Y Position: {posY}px</span>
+                <span>Y Position: {posY}%</span>
                 <input
                   type="range"
-                  min={100}
-                  max={1820}
+                  min={15}
+                  max={92}
                   value={posY}
                   onChange={(e) => setPosY(Number(e.target.value))}
                   className="accent-pink-400"
