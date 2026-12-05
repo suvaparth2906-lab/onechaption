@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Sparkles, Check, Zap, Code2, Layers, Download, Wand2, AlertCircle } from 'lucide-react';
+import { Sparkles, Zap, Layers, Download, Wand2, AlertCircle } from 'lucide-react';
 import { GlassButton } from './components/GlassButton';
-import { GlassToggle } from './components/GlassToggle';
 import { GlassModal } from './components/GlassModal';
 import { GlassProgress } from './components/GlassProgress';
 import { GlassUploadBox } from './components/GlassUploadBox';
@@ -20,9 +19,6 @@ interface Template {
 }
 
 export function App() {
-  const [isUSD, setIsUSD] = useState(true);
-  const [isYearly, setIsYearly] = useState(true);
-  const [isDevPlan, setIsDevPlan] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
 
   // Caption Studio state
@@ -126,60 +122,6 @@ export function App() {
       setIsBusy(false);
     }
   };
-
-  const formatPrice = (usdMonthly: number) => {
-    const base = isYearly ? Math.round(usdMonthly * 0.8) : usdMonthly;
-    if (isUSD) return `$${base}`;
-    return `₹${Math.round(base * 84)}`;
-  };
-
-  const plans = isDevPlan
-    ? [
-        {
-          name: 'API Starter',
-          price: formatPrice(19),
-          desc: 'For indie builders & prototypes',
-          features: ['1,000 API minutes / mo', 'Webhook callbacks', 'SRT / VTT / JSON export'],
-          highlight: false,
-        },
-        {
-          name: 'API Pro',
-          price: formatPrice(49),
-          desc: 'Production-grade caption pipeline',
-          features: ['10,000 API minutes / mo', 'Priority GPU queue', 'Custom diarization'],
-          highlight: true,
-        },
-        {
-          name: 'Enterprise SDK',
-          price: formatPrice(149),
-          desc: 'Dedicated throughput & SLA',
-          features: ['Unlimited concurrency', '99.99% uptime SLA', 'Dedicated VPC deploy'],
-          highlight: false,
-        },
-      ]
-    : [
-        {
-          name: 'Creator',
-          price: formatPrice(12),
-          desc: 'Everything for solo creators',
-          features: ['120 mins / month', '1080p clean export', '30+ caption styles'],
-          highlight: false,
-        },
-        {
-          name: 'Studio',
-          price: formatPrice(29),
-          desc: 'Built for teams & agencies',
-          features: ['600 mins / month', '4K HDR export', 'Brand kits & team seats'],
-          highlight: true,
-        },
-        {
-          name: 'Scale',
-          price: formatPrice(79),
-          desc: 'High-volume media workflows',
-          features: ['2,500 mins / month', 'Batch folder sync', 'Priority support'],
-          highlight: false,
-        },
-      ];
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-[#07070d] text-white selection:bg-pink-500/40">
@@ -337,95 +279,6 @@ export function App() {
               />
             </div>
           )}
-        </section>
-
-        {/* Pricing Section with Glass Toggles */}
-        <section>
-          <div className="text-center mb-10">
-            <h2 className="font-['Plus_Jakarta_Sans'] text-3xl sm:text-4xl font-bold text-glass">
-              Transparent Pricing
-            </h2>
-            <p className="mt-2 text-sm sm:text-base text-glass-muted">
-              Switch currency, billing cycle, or developer API plans with spring-loaded glass toggles.
-            </p>
-
-            <div className="glass-subtle mt-6 inline-flex flex-wrap items-center justify-center gap-6 px-6 py-3.5 rounded-3xl">
-              <GlassToggle
-                checked={isUSD}
-                onChange={setIsUSD}
-                leftLabel="INR (₹)"
-                rightLabel="USD ($)"
-                label="Currency toggle"
-              />
-              <div className="hidden sm:block h-5 w-px bg-white/15" />
-              <GlassToggle
-                checked={isYearly}
-                onChange={setIsYearly}
-                leftLabel="Monthly"
-                rightLabel="Yearly (-20%)"
-                label="Billing cycle toggle"
-              />
-              <div className="hidden sm:block h-5 w-px bg-white/15" />
-              <GlassToggle
-                checked={isDevPlan}
-                onChange={setIsDevPlan}
-                leftLabel="Creator"
-                rightLabel="Dev API"
-                label="Developer plan switcher"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {plans.map((plan) => (
-              <div
-                key={plan.name}
-                className={[
-                  'glass p-6 sm:p-7 flex flex-col justify-between transition-transform duration-300 hover:-translate-y-1',
-                  plan.highlight ? 'ring-1 ring-pink-400/50 shadow-[0_12px_40px_rgba(236,72,153,0.22)]' : '',
-                ].join(' ')}
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-lg font-semibold text-glass">{plan.name}</h3>
-                    {plan.highlight && (
-                      <span className="glass-subtle glass-pill px-2.5 py-0.5 text-[11px] font-semibold text-pink-200">
-                        Popular
-                      </span>
-                    )}
-                  </div>
-                  <p className="mt-1 text-sm text-glass-muted">{plan.desc}</p>
-
-                  <div className="mt-5 flex items-baseline gap-1">
-                    <span className="font-['Plus_Jakarta_Sans'] text-4xl font-bold text-glass tabular-nums">
-                      {plan.price}
-                    </span>
-                    <span className="text-sm text-glass-muted">/mo</span>
-                  </div>
-
-                  <ul className="mt-6 space-y-2.5">
-                    {plan.features.map((feat) => (
-                      <li key={feat} className="flex items-center gap-2.5 text-sm text-white/85">
-                        <Check className="h-4 w-4 shrink-0 text-pink-300" />
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="mt-8">
-                  <GlassButton
-                    variant={plan.highlight ? 'primary' : 'default'}
-                    className="w-full"
-                    onClick={() => setModalOpen(true)}
-                  >
-                    {isDevPlan && <Code2 className="h-4 w-4" />}
-                    Choose {plan.name}
-                  </GlassButton>
-                </div>
-              </div>
-            ))}
-          </div>
         </section>
       </div>
 
