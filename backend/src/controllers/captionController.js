@@ -58,7 +58,7 @@ async function applyCaptionStyle(req, res) {
 
     // 5. Generate SRT & render styled captions under 1GB
     const srtPath = path.join(workDir, `captions-${video_id}.srt`);
-    writeSrtFile(captions, srtPath);
+    writeSrtFile(captions, srtPath, template);
 
     const { outputPath, fileSizeMb } = await renderAndCompressUnder1GB({
       inputVideoPath,

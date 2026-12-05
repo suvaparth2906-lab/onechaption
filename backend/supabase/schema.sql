@@ -53,5 +53,6 @@ values
   ('1', 'Bold Gaming', 'Impact', '#FF0000', 48, 'bottom', 'pop', 'https://placehold.co/600x340/07070d/ff0000?text=Bold+Gaming'),
   ('2', 'Clean Minimal', 'Arial', '#FFFFFF', 36, 'bottom', 'fade', 'https://placehold.co/600x340/07070d/ffffff?text=Clean+Minimal'),
   ('3', 'Neon Cyber', 'Verdana', '#00F5D4', 42, 'center', 'glow', 'https://placehold.co/600x340/07070d/00f5d4?text=Neon+Cyber'),
-  ('4', 'Creator Gold', 'Trebuchet MS', '#FFD166', 44, 'bottom', 'slide', 'https://placehold.co/600x340/07070d/ffd166?text=Creator+Gold')
+  ('4', 'Creator Gold', 'Trebuchet MS', '#FFD166', 44, 'bottom', 'slide', 'https://placehold.co/600x340/07070d/ffd166?text=Creator+Gold'),
+  ('5', 'Viral Engaging', 'Arial Black', '#CFE8FF', 64, 'bottom', 'engaging', 'https://placehold.co/600x340/07070d/cfe8ff?text=Viral+Engaging')
 on conflict (id) do nothing;

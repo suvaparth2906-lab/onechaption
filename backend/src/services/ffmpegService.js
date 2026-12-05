@@ -28,13 +28,25 @@ function toSrtTimestamp(ts) {
 
 /**
  * Generates an .srt file from database caption rows.
+ * For "engaging" style, emphasizes the last word on its own larger line.
  */
-function writeSrtFile(captions, srtPath) {
+function writeSrtFile(captions, srtPath, template) {
+  const isEngaging = template?.animation === 'engaging';
   const content = captions
     .map((cap, idx) => {
       const start = toSrtTimestamp(cap.start_time || cap.start);
       const end = toSrtTimestamp(cap.end_time || cap.end);
-      return `${idx + 1}\n${start} --> ${end}\n${cap.text}\n`;
+      let text = String(cap.text || '').trim();
+
+      if (isEngaging) {
+        const words = text.split(/\s+/);
+        if (words.length > 1) {
+          const lastWord = words.pop();
+          text = `${words.join(' ')}\n{\\fs36\\b1\\c&HFFE8CF&}${lastWord}`;
+        }
+      }
+
+      return `${idx + 1}\n${start} --> ${end}\n${text}\n`;
     })
     .join('\n');
 
