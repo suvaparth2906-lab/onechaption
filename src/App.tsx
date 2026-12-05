@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Sparkles, Zap, Layers, Download, Wand2, AlertCircle } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Sparkles, Zap, Layers, Download, Wand2, AlertCircle, ImagePlus, Sliders, Type } from 'lucide-react';
 import { GlassButton } from './components/GlassButton';
 import { GlassModal } from './components/GlassModal';
 import { GlassProgress } from './components/GlassProgress';
@@ -25,11 +25,16 @@ export function App() {
   const [templates, setTemplates] = useState<Template[]>([]);
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('1');
   const [videoId, setVideoId] = useState<string | null>(null);
+  const [captions, setCaptions] = useState<{ id?: string; start: string; end: string; text: string }[]>([]);
+  const [posX, setPosX] = useState<number>(540);
+  const [posY, setPosY] = useState<number>(1550);
+  const [scaleZ, setScaleZ] = useState<number>(1.0);
   const [renderedUrl, setRenderedUrl] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
   const [statusText, setStatusText] = useState('Ready — drop a video to begin');
   const [isBusy, setIsBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const styleImageInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     fetch(`${API_BASE}/api/templates`)
@@ -77,13 +82,45 @@ export function App() {
       }
 
       setVideoId(data.video_id);
+      setCaptions(Array.isArray(data.captions) ? data.captions : []);
       setProgress(100);
-      setStatusText('Audio transcribed! Select a style below and click Apply Style.');
+      setStatusText('Audio transcribed! Edit words, adjust X/Y/Z, or pick a style below.');
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Something went wrong.';
       setErrorMsg(message);
       setProgress(0);
       setStatusText('Upload failed');
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleStyleImageUpload = async (file?: File) => {
+    if (!file) return;
+    setErrorMsg(null);
+    setIsBusy(true);
+    setStatusText('Analyzing caption style from your image...');
+
+    try {
+      const formData = new FormData();
+      formData.append('image', file);
+
+      const res = await fetch(`${API_BASE}/api/templates/from-image`, {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to copy style from image.');
+      }
+
+      if (data.template) {
+        setTemplates((prev) => [data.template, ...prev]);
+        setSelectedTemplateId(data.template.id);
+        setStatusText(`Copied "${data.template.name}" style from image!`);
+      }
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : 'Image style extraction failed.');
     } finally {
       setIsBusy(false);
     }
@@ -97,12 +134,18 @@ export function App() {
     setStatusText('Rendering styled captions with FFmpeg (under 1GB)...');
 
     try {
+      const selectedTpl = templates.find((t) => t.id === selectedTemplateId);
+      const isCustomTpl = selectedTemplateId.startsWith('custom-');
+
       const res = await fetch(`${API_BASE}/api/captions/apply-style`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           video_id: videoId,
-          template_id: selectedTemplateId,
+          template_id: isCustomTpl ? undefined : selectedTemplateId,
+          custom_template: isCustomTpl ? selectedTpl : undefined,
+          custom_style: { posX, posY, scale: scaleZ },
+          edited_captions: captions.map((c, idx) => ({ id: c.id || String(idx), text: c.text })),
         }),
       });
 
@@ -222,7 +265,27 @@ export function App() {
 
           {/* Template Picker */}
           <div className="mb-6">
-            <h3 className="text-sm font-medium text-glass-muted mb-3">Select Caption Style</h3>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 className="text-sm font-medium text-glass-muted">Select Caption Style</h3>
+              <div>
+                <input
+                  ref={styleImageInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => handleStyleImageUpload(e.target.files?.[0])}
+                />
+                <GlassButton
+                  variant="default"
+                  size="sm"
+                  disabled={isBusy}
+                  onClick={() => styleImageInputRef.current?.click()}
+                >
+                  <ImagePlus className="h-3.5 w-3.5" />
+                  Copy Style from Image
+                </GlassButton>
+              </div>
+            </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {templates.map((tpl) => {
                 const active = tpl.id === selectedTemplateId;
@@ -253,6 +316,80 @@ export function App() {
               })}
             </div>
           </div>
+
+          {/* X / Y / Z (Scale) Controls */}
+          <div className="glass-subtle p-4 mb-6">
+            <h3 className="text-sm font-medium text-glass-muted mb-3 flex items-center gap-2">
+              <Sliders className="h-4 w-4 text-cyan-300" />
+              Position &amp; Scale (X / Y / Z)
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+              <label className="flex flex-col gap-1.5 text-white/85">
+                <span>X Position: {posX}px</span>
+                <input
+                  type="range"
+                  min={100}
+                  max={1820}
+                  value={posX}
+                  onChange={(e) => setPosX(Number(e.target.value))}
+                  className="accent-pink-400"
+                />
+              </label>
+              <label className="flex flex-col gap-1.5 text-white/85">
+                <span>Y Position: {posY}px</span>
+                <input
+                  type="range"
+                  min={100}
+                  max={1820}
+                  value={posY}
+                  onChange={(e) => setPosY(Number(e.target.value))}
+                  className="accent-pink-400"
+                />
+              </label>
+              <label className="flex flex-col gap-1.5 text-white/85">
+                <span>Scale (Z): {scaleZ.toFixed(1)}x</span>
+                <input
+                  type="range"
+                  min={0.5}
+                  max={2.0}
+                  step={0.1}
+                  value={scaleZ}
+                  onChange={(e) => setScaleZ(Number(e.target.value))}
+                  className="accent-pink-400"
+                />
+              </label>
+            </div>
+          </div>
+
+          {/* Edit Words */}
+          {captions.length > 0 && (
+            <div className="glass-subtle p-4 mb-6">
+              <h3 className="text-sm font-medium text-glass-muted mb-3 flex items-center gap-2">
+                <Type className="h-4 w-4 text-pink-300" />
+                Edit Words
+              </h3>
+              <div className="max-h-48 overflow-y-auto space-y-2 pr-1">
+                {captions.map((cap, idx) => (
+                  <div key={idx} className="flex items-center gap-2">
+                    <span className="text-[11px] text-white/50 w-16 shrink-0 tabular-nums">
+                      {cap.start}
+                    </span>
+                    <input
+                      type="text"
+                      value={cap.text}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setCaptions((prev) =>
+                          prev.map((item, i) => (i === idx ? { ...item, text: val } : item))
+                        );
+                      }}
+                      className="w-full rounded-xl bg-white/[0.06] border border-white/[0.14] px-3 py-1.5 text-xs text-white/95 focus:outline-none focus:border-pink-400/70"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center gap-3">
             <GlassButton

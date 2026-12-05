@@ -3,15 +3,17 @@ const { getGeminiModel } = require('../config/gemini');
 
 const MAX_RETRIES = 3;
 
-const TRANSCRIPTION_PROMPT = `You are a speech-to-text transcription engine.
-Listen ONLY to the provided audio and return accurate timestamped captions as JSON.
+const TRANSCRIPTION_PROMPT = `You are a precision speech-to-text transcription engine.
+Listen ONLY to the provided audio and return highly accurate, tightly-synced timestamped captions as JSON.
 Return strictly this JSON schema:
 {
   "captions": [
-    { "start": "0:00", "end": "0:03", "text": "Hello everyone" }
+    { "start": "0:00.250", "end": "0:01.400", "text": "Hello everyone" }
   ]
 }
-Keep each caption segment concise (1-2 lines, ~3-5 seconds). Use M:SS or H:MM:SS timestamps.`;
+Rules:
+- Use exact M:SS.mmm (millisecond) timestamps matching when each phrase is actually spoken.
+- Keep each segment short (2 to 4 words max) so timing is crisp and word-accurate.`;
 
 /**
  * Sends ONLY the extracted audio file to Gemini for speech-to-text.
@@ -60,6 +62,55 @@ async function generateCaptionsFromAudio(audioPath) {
   throw new Error(`Gemini speech-to-text failed after ${MAX_RETRIES} attempts: ${lastError?.message}`);
 }
 
+/**
+ * Analyzes an uploaded caption reference image and extracts its visual template style.
+ */
+async function extractTemplateFromImage(imagePath, mimeType = 'image/png') {
+  const imageBuffer = fs.readFileSync(imagePath);
+  const imageBase64 = imageBuffer.toString('base64');
+  const model = getGeminiModel();
+
+  const prompt = `Analyze the caption/subtitle text style in this image and return strictly this JSON:
+{
+  "name": "Custom Image Style",
+  "font": "Impact",
+  "color": "#FFFFFF",
+  "size": 48,
+  "position": "bottom",
+  "animation": "pop"
+}
+Rules:
+- "font": closest standard font (Impact, Arial Black, Arial, Verdana, Trebuchet MS)
+- "color": hex color of the main text (e.g. #FF0000, #FFFFFF, #CFE8FF)
+- "size": integer between 28 and 72
+- "position": "top", "center", or "bottom"
+- "animation": "pop", "fade", "glow", "slide", or "engaging" (use "engaging" if there is a two-tier/highlighted keyword look).`;
+
+  const result = await model.generateContent([
+    {
+      inlineData: {
+        mimeType,
+        data: imageBase64,
+      },
+    },
+    { text: prompt },
+  ]);
+
+  const parsed = JSON.parse(result.response.text());
+  return {
+    id: `custom-${Date.now()}`,
+    name: String(parsed.name || 'Custom Image Style'),
+    font: String(parsed.font || 'Impact'),
+    color: String(parsed.color || '#FFFFFF'),
+    size: Number(parsed.size) || 48,
+    position: ['top', 'center', 'bottom'].includes(parsed.position) ? parsed.position : 'bottom',
+    animation: ['pop', 'fade', 'glow', 'slide', 'engaging'].includes(parsed.animation)
+      ? parsed.animation
+      : 'pop',
+  };
+}
+
 module.exports = {
   generateCaptionsFromAudio,
+  extractTemplateFromImage,
 };

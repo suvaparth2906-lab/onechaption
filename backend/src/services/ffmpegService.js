@@ -60,19 +60,23 @@ function getAnimationTag(animation) {
 
 /**
  * Generates a word-by-word / short-chunk animated .srt file from database caption rows.
+ * Supports custom X/Y position and Scale (Z).
  */
-function writeSrtFile(captions, srtPath, template) {
+function writeSrtFile(captions, srtPath, template, customStyle = {}) {
   const anim = template?.animation || 'pop';
   const animTag = getAnimationTag(anim);
   const isEngaging = anim === 'engaging';
-  const chunkSize = isEngaging ? 3 : 2; // 2 words at a time (or 3 for engaging)
+  const chunkSize = isEngaging ? 3 : 2;
+
+  const hasPos = typeof customStyle.posX === 'number' && typeof customStyle.posY === 'number';
+  const posTag = hasPos ? `{\\pos(${Math.round(customStyle.posX)},${Math.round(customStyle.posY)})}` : '';
 
   const entries = [];
   let index = 1;
 
   for (const cap of captions) {
     const startMs = toMs(cap.start_time || cap.start);
-    const endMs = Math.max(startMs + 400, toMs(cap.end_time || cap.end));
+    const endMs = Math.max(startMs + 250, toMs(cap.end_time || cap.end));
     const words = String(cap.text || '').trim().split(/\s+/).filter(Boolean);
     if (words.length === 0) continue;
 
@@ -96,7 +100,7 @@ function writeSrtFile(captions, srtPath, template) {
       }
 
       entries.push(
-        `${index++}\n${msToSrtTimestamp(cStart)} --> ${msToSrtTimestamp(cEnd)}\n${animTag}${lineText}\n`
+        `${index++}\n${msToSrtTimestamp(cStart)} --> ${msToSrtTimestamp(cEnd)}\n${posTag}${animTag}${lineText}\n`
       );
     });
   }
@@ -129,11 +133,12 @@ function getAlignment(position) {
 /**
  * Renders styled captions onto the video using FFmpeg.
  */
-function renderCaptionedVideo({ inputVideoPath, srtPath, template, outputPath, crf = 23, scale1080p = false }) {
+function renderCaptionedVideo({ inputVideoPath, srtPath, template, outputPath, crf = 23, scale1080p = false, customStyle = {} }) {
   return new Promise((resolve, reject) => {
     const escapedSrt = srtPath.replace(/\\/g, '/').replace(/:/g, '\\:');
     const fontName = template.font || 'Impact';
-    const fontSize = Math.max(16, Math.round((template.size || 48) / 2));
+    const scaleFactor = typeof customStyle.scale === 'number' ? customStyle.scale : 1;
+    const fontSize = Math.max(12, Math.round(((template.size || 48) / 2) * scaleFactor));
     const primaryColour = hexToAssColor(template.color);
     const alignment = getAlignment(template.position);
 

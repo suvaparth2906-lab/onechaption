@@ -9,9 +9,9 @@ async function applyCaptionStyle(req, res) {
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'onechaption-render-'));
 
   try {
-    const { video_id, template_id } = req.body || {};
-    if (!video_id || !template_id) {
-      return res.status(400).json({ error: 'video_id and template_id are required.' });
+    const { video_id, template_id, custom_template, custom_style, edited_captions } = req.body || {};
+    if (!video_id || (!template_id && !custom_template)) {
+      return res.status(400).json({ error: 'video_id and template_id (or custom_template) are required.' });
     }
 
     // 1. Fetch video record
@@ -36,15 +36,29 @@ async function applyCaptionStyle(req, res) {
       return res.status(404).json({ error: 'No captions found for this video.' });
     }
 
-    // 3. Fetch selected template
-    const { data: template, error: tplErr } = await supabase
-      .from('templates')
-      .select('*')
-      .eq('id', String(template_id))
-      .single();
+    // 3. Fetch selected template (or use custom image-extracted template)
+    let template = custom_template || null;
+    if (!template) {
+      const { data: dbTemplate, error: tplErr } = await supabase
+        .from('templates')
+        .select('*')
+        .eq('id', String(template_id))
+        .single();
 
-    if (tplErr || !template) {
-      return res.status(404).json({ error: 'Caption template not found.' });
+      if (tplErr || !dbTemplate) {
+        return res.status(404).json({ error: 'Caption template not found.' });
+      }
+      template = dbTemplate;
+    }
+
+    // Apply user word edits if provided
+    let finalCaptions = captions;
+    if (Array.isArray(edited_captions) && edited_captions.length > 0) {
+      const editMap = new Map(edited_captions.map((c) => [c.id, c.text]));
+      finalCaptions = captions.map((c) => ({
+        ...c,
+        text: editMap.has(c.id) ? editMap.get(c.id) : c.text,
+      }));
     }
 
     // 4. Download original video to temp workspace
@@ -58,7 +72,7 @@ async function applyCaptionStyle(req, res) {
 
     // 5. Generate SRT & render styled captions under 1GB
     const srtPath = path.join(workDir, `captions-${video_id}.srt`);
-    writeSrtFile(captions, srtPath, template);
+    writeSrtFile(finalCaptions, srtPath, template, custom_style || {});
 
     const { outputPath, fileSizeMb } = await renderAndCompressUnder1GB({
       inputVideoPath,
@@ -66,6 +80,7 @@ async function applyCaptionStyle(req, res) {
       template,
       outputDir: workDir,
       baseName: `rendered-${video_id}`,
+      customStyle: custom_style || {},
     });
 
     // 6. Upload rendered video to Supabase Storage

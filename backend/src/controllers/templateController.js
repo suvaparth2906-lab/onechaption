@@ -1,4 +1,6 @@
+const fs = require('fs');
 const { supabase } = require('../config/supabase');
+const { extractTemplateFromImage } = require('../services/geminiService');
 
 async function getTemplates(req, res) {
   try {
@@ -31,6 +33,27 @@ async function getTemplates(req, res) {
   }
 }
 
+async function createTemplateFromImage(req, res) {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'Please upload a caption reference image.' });
+    }
+
+    const template = await extractTemplateFromImage(req.file.path, req.file.mimetype || 'image/png');
+    return res.status(200).json({ template });
+  } catch (err) {
+    console.error('[createTemplateFromImage]', err);
+    return res.status(500).json({
+      error: err.message || 'Failed to extract caption style from image.',
+    });
+  } finally {
+    if (req.file?.path && fs.existsSync(req.file.path)) {
+      fs.unlinkSync(req.file.path);
+    }
+  }
+}
+
 module.exports = {
   getTemplates,
+  createTemplateFromImage,
 };

@@ -9,7 +9,7 @@ const { renderCaptionedVideo } = require('./ffmpegService');
  * Step 2: If > 1GB, reduce resolution to 1080p with CRF 25.
  * Step 3: If still > 1GB, try CRF 28 at 1080p.
  */
-async function renderAndCompressUnder1GB({ inputVideoPath, srtPath, template, outputDir, baseName }) {
+async function renderAndCompressUnder1GB({ inputVideoPath, srtPath, template, outputDir, baseName, customStyle = {} }) {
   const attempts = [
     { crf: 23, scale1080p: false, suffix: 'crf23' },
     { crf: 25, scale1080p: true, suffix: '1080p-crf25' },
@@ -28,6 +28,7 @@ async function renderAndCompressUnder1GB({ inputVideoPath, srtPath, template, ou
         outputPath,
         crf: attempt.crf,
         scale1080p: attempt.scale1080p,
+        customStyle,
       });
 
       const stats = fs.statSync(outputPath);
