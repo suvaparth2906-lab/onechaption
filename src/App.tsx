@@ -5,7 +5,11 @@ import { GlassModal } from './components/GlassModal';
 import { GlassProgress } from './components/GlassProgress';
 import { GlassUploadBox } from './components/GlassUploadBox';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+const API_BASE =
+  import.meta.env.VITE_API_URL ||
+  (window.location.hostname === 'localhost'
+    ? 'http://localhost:3000'
+    : 'https://energetic-smile-production-a1100d47.up.railway.app');
 
 interface Template {
   id: string;
