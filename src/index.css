@@ -1,0 +1,209 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --bg-base: #07070d;
+    --text-primary: rgba(255, 255, 255, 0.94);
+    --text-secondary: rgba(255, 255, 255, 0.82);
+  }
+
+  html {
+    font-family: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--bg-base);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--bg-base);
+    overflow-x: hidden;
+  }
+}
+
+/* =========================================================
+   Animated Background Orbs (transform-only for 60fps)
+   ========================================================= */
+@keyframes orb-float-1 {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(6vw, 8vh, 0) scale(1.08);
+  }
+  66% {
+    transform: translate3d(-4vw, 4vh, 0) scale(0.95);
+  }
+}
+
+@keyframes orb-float-2 {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(-7vw, -5vh, 0) scale(1.06);
+  }
+  66% {
+    transform: translate3d(5vw, -8vh, 0) scale(0.94);
+  }
+}
+
+@keyframes orb-float-3 {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(5vw, -6vh, 0) scale(1.1);
+  }
+}
+
+@keyframes orb-float-4 {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-6vw, 7vh, 0) scale(0.92);
+  }
+}
+
+.liquid-orb-1 {
+  animation: orb-float-1 24s ease-in-out infinite;
+  will-change: transform;
+}
+
+.liquid-orb-2 {
+  animation: orb-float-2 28s ease-in-out infinite;
+  will-change: transform;
+}
+
+.liquid-orb-3 {
+  animation: orb-float-3 22s ease-in-out infinite;
+  will-change: transform;
+}
+
+.liquid-orb-4 {
+  animation: orb-float-4 30s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Subtle noise/grain overlay */
+.noise-overlay {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.045'/%3E%3C/svg%3E");
+  pointer-events: none;
+}
+
+/* =========================================================
+   Liquid Glass Surfaces
+   ========================================================= */
+.glass {
+  background: rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 8px 32px rgba(0, 0, 0, 0.35);
+  border-radius: 24px;
+}
+
+.glass-strong {
+  background: rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(32px) saturate(190%);
+  backdrop-filter: blur(32px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 16px 48px rgba(0, 0, 0, 0.5);
+  border-radius: 24px;
+}
+
+/* Nested elements: avoid stacking heavy blur-on-blur */
+.glass-subtle {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 4px 16px rgba(0, 0, 0, 0.2);
+  border-radius: 18px;
+}
+
+.glass-pill {
+  border-radius: 999px;
+}
+
+/* Fallback for browsers without backdrop-filter */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: rgba(20, 20, 32, 0.88);
+  }
+  .glass-strong {
+    background: rgba(26, 26, 42, 0.95);
+  }
+  .glass-subtle {
+    background: rgba(255, 255, 255, 0.09);
+  }
+}
+
+/* Mobile performance: limit stacked backdrop-filter intensity */
+@media (max-width: 640px) {
+  .glass {
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    backdrop-filter: blur(16px) saturate(160%);
+  }
+  .glass-strong {
+    -webkit-backdrop-filter: blur(20px) saturate(170%);
+    backdrop-filter: blur(20px) saturate(170%);
+  }
+}
+
+/* =========================================================
+   Text Readability over Glass
+   ========================================================= */
+.text-glass {
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.text-glass-muted {
+  color: rgba(255, 255, 255, 0.78);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+/* =========================================================
+   Modal & Button Specular Animations
+   ========================================================= */
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-modal-in {
+  animation: modal-in 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Reduced motion fallback */
+@media (prefers-reduced-motion: reduce) {
+  .liquid-orb-1,
+  .liquid-orb-2,
+  .liquid-orb-3,
+  .liquid-orb-4 {
+    animation: none !important;
+  }
+  .animate-modal-in {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
