@@ -607,7 +607,9 @@ export function App() {
                         className="inline-flex flex-wrap justify-center gap-x-1.5 gap-y-1"
                         style={{
                           fontFamily: fontFamily1,
-                          fontSize: `${Math.round(22 * (textSize / 100))}px`,
+                          fontSize: `${Math.round(
+                            (selectedTemplate.category === 'Word' ? 30 : 22) * (textSize / 100)
+                          )}px`,
                           fontWeight: 800,
                           color: color1,
                           backgroundColor: backgroundBox ? 'rgba(0,0,0,0.65)' : 'transparent',
@@ -617,14 +619,25 @@ export function App() {
                           WebkitTextStroke: strokeWidth > 0 ? `${Math.min(2, strokeWidth / 2)}px #000` : 'none',
                         }}
                       >
-                        {activeWords.map((word, wIdx) => {
-                          const isActive = wIdx === activeWordIndex;
+                        {(selectedTemplate.category === 'Word' && activeWordIndex >= 0
+                          ? [activeWords[activeWordIndex]]
+                          : activeWords
+                        ).map((word, wIdx) => {
+                          const isActive =
+                            selectedTemplate.category === 'Word' || wIdx === activeWordIndex;
+                          const isBox = selectedTemplate.highlightMode === 'box' && isActive;
+                          const isUnderline =
+                            selectedTemplate.highlightMode === 'underline' && isActive;
                           return (
                             <span
                               key={wIdx}
                               style={{
                                 fontFamily: isActive ? fontFamily2 : fontFamily1,
-                                color: isActive ? color2 : color1,
+                                color: isBox ? '#FFFFFF' : isActive ? color2 : color1,
+                                backgroundColor: isBox ? color2 : 'transparent',
+                                padding: isBox ? '1px 6px' : '0',
+                                borderRadius: isBox ? '5px' : '0',
+                                textDecoration: isUnderline ? 'underline' : 'none',
                                 transform: isActive && animation === 'pop' ? 'scale(1.12)' : 'scale(1)',
                                 transition: 'transform 120ms ease, color 120ms ease',
                                 display: 'inline-block',
