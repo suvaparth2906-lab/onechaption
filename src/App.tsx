@@ -473,29 +473,51 @@ export function App() {
                         }`}
                       >
                         <div
-                          className="min-h-[48px] flex items-center justify-center text-xs leading-tight"
+                          className="min-h-[56px] flex flex-col items-center justify-center text-xs leading-tight"
                           style={{
                             fontFamily: tpl.fontFamily1,
                             color: tpl.color1,
                             textTransform: tpl.uppercase ? 'uppercase' : 'none',
                           }}
                         >
-                          <span>
-                            The{' '}
+                          {tpl.category === 'Multiline' ? (
+                            <>
+                              <span className="font-bold">The quick brown</span>
+                              <span
+                                style={{
+                                  fontFamily: tpl.fontFamily2,
+                                  color: tpl.color2,
+                                  fontWeight: 800,
+                                }}
+                              >
+                                fox jumps over
+                              </span>
+                            </>
+                          ) : tpl.category === 'Word' ? (
                             <span
-                              style={{
-                                fontFamily: tpl.fontFamily2,
-                                color: tpl.highlightMode === 'box' ? '#FFFFFF' : tpl.color2,
-                                backgroundColor: tpl.highlightMode === 'box' ? tpl.color2 : 'transparent',
-                                padding: tpl.highlightMode === 'box' ? '1px 5px' : '0',
-                                borderRadius: '4px',
-                                textDecoration: tpl.highlightMode === 'underline' ? 'underline' : 'none',
-                              }}
+                              className="text-base font-black tracking-wide"
+                              style={{ color: tpl.color2 }}
                             >
-                              quick
-                            </span>{' '}
-                            brown fox
-                          </span>
+                              QUICK
+                            </span>
+                          ) : (
+                            <span>
+                              The{' '}
+                              <span
+                                style={{
+                                  fontFamily: tpl.fontFamily2,
+                                  color: tpl.highlightMode === 'box' ? '#FFFFFF' : tpl.color2,
+                                  backgroundColor: tpl.highlightMode === 'box' ? tpl.color2 : 'transparent',
+                                  padding: tpl.highlightMode === 'box' ? '2px 6px' : '0',
+                                  borderRadius: '5px',
+                                  textDecoration: tpl.highlightMode === 'underline' ? 'underline' : 'none',
+                                }}
+                              >
+                                quick
+                              </span>{' '}
+                              brown fox
+                            </span>
+                          )}
                         </div>
                         <p className="mt-2 text-[10px] text-white/50 truncate">{tpl.name}</p>
                       </button>
