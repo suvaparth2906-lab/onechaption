@@ -66,7 +66,7 @@ function formatSeconds(sec: number): string {
 export function App() {
   // Left panel tabs
   const [leftTab, setLeftTab] = useState<'captions' | 'transcript'>('captions');
-  const [activeCategory, setActiveCategory] = useState<TemplateCategory>('Karaoke');
+  const [activeCategory, setActiveCategory] = useState<'All' | TemplateCategory>('All');
   const [customTemplates, setCustomTemplates] = useState<CaptionTemplateConfig[]>([]);
   const [selectedTemplate, setSelectedTemplate] = useState<CaptionTemplateConfig>(
     CAPTION_TEMPLATES.find((t) => t.category === 'Karaoke') || CAPTION_TEMPLATES[0]
@@ -126,6 +126,9 @@ export function App() {
   };
 
   const categoryTemplates = useMemo(() => {
+    if (activeCategory === 'All') {
+      return [...customTemplates, ...CAPTION_TEMPLATES];
+    }
     const builtIn = CAPTION_TEMPLATES.filter((t) => t.category === activeCategory);
     if (activeCategory === 'My Captions') {
       return [...customTemplates, ...builtIn];
@@ -441,7 +444,7 @@ export function App() {
               <>
                 {/* Category Tabs */}
                 <div className="flex flex-wrap gap-1.5 pb-3 mb-3 border-b border-white/10">
-                  {TEMPLATE_CATEGORIES.map((cat) => (
+                  {(['All', ...TEMPLATE_CATEGORIES] as const).map((cat) => (
                     <button
                       key={cat}
                       type="button"
