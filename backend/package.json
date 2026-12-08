@@ -1,7 +1,7 @@
 {
-  "name": "onechaption-backend",
+  "name": "onecaption-backend",
   "version": "1.0.0",
-  "description": "OneChaption backend: FFmpeg audio extraction, Gemini speech-to-text, Supabase storage/DB, and styled caption rendering",
+  "description": "OneCaption backend: FFmpeg audio extraction, Gemini speech-to-text, Supabase storage/DB, and ASS burned-in caption rendering",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",

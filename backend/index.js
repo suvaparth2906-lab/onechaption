@@ -15,7 +15,7 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
 app.get('/health', (_req, res) => {
-  res.status(200).json({ status: 'ok', service: 'onechaption-backend' });
+  res.status(200).json({ status: 'ok', service: 'onecaption-backend' });
 });
 
 app.use('/api/upload', uploadRoutes);
@@ -37,5 +37,5 @@ app.use((err, _req, res, _next) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`OneChaption backend running on port ${PORT}`);
+  console.log(`OneCaption backend running on port ${PORT}`);
 });

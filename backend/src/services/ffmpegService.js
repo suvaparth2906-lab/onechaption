@@ -1,17 +1,16 @@
 const ffmpeg = require('fluent-ffmpeg');
 const ffmpegPath = require('ffmpeg-static');
 const fs = require('fs');
-const path = require('path');
 
 if (ffmpegPath) {
   ffmpeg.setFfmpegPath(ffmpegPath);
 }
 
 /**
- * Converts M:SS or H:MM:SS timestamp into total milliseconds.
+ * Converts M:SS(.mmm) or H:MM:SS(.mmm) timestamp into total milliseconds.
  */
 function toMs(ts) {
-  const parts = String(ts).trim().split(':').map(Number);
+  const parts = String(ts || '0:00').trim().split(':').map(Number);
   let hours = 0;
   let minutes = 0;
   let seconds = 0;
@@ -26,132 +25,129 @@ function toMs(ts) {
 }
 
 /**
- * Formats milliseconds into SRT timestamp HH:MM:SS,mmm.
+ * Formats milliseconds into ASS timestamp H:MM:SS.cc (centiseconds).
  */
-function msToSrtTimestamp(ms) {
-  const total = Math.max(0, Math.round(ms));
-  const hours = Math.floor(total / 3600000);
-  const minutes = Math.floor((total % 3600000) / 60000);
-  const seconds = Math.floor((total % 60000) / 1000);
-  const millis = total % 1000;
-  const pad = (n, len = 2) => String(n).padStart(len, '0');
-  return `${pad(hours)}:${pad(minutes)}:${pad(seconds)},${pad(millis, 3)}`;
+function msToAssTimestamp(ms) {
+  const totalCs = Math.max(0, Math.round(ms / 10));
+  const hours = Math.floor(totalCs / 360000);
+  const minutes = Math.floor((totalCs % 360000) / 6000);
+  const seconds = Math.floor((totalCs % 6000) / 100);
+  const cs = totalCs % 100;
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${hours}:${pad(minutes)}:${pad(seconds)}.${pad(cs)}`;
 }
 
 /**
- * Returns ASS animation override tags for the selected template.
+ * Converts #RRGGBB hex color to ASS &H00BBGGRR& format.
  */
-function getAnimationTag(animation) {
-  switch (animation) {
-    case 'pop':
-      return '{\\fscx75\\fscy75\\t(0,90,\\fscx108\\fscy108)\\t(90,160,\\fscx100\\fscy100)}';
-    case 'fade':
-      return '{\\fad(120,80)}';
-    case 'glow':
-      return '{\\bord4\\blur3\\fscx90\\fscy90\\t(0,120,\\fscx100\\fscy100)}';
-    case 'slide':
-      return '{\\fad(80,60)\\fscx95\\fscy95\\t(0,100,\\fscx100\\fscy100)}';
-    case 'engaging':
-      return '{\\fscx82\\fscy82\\t(0,100,\\fscx104\\fscy104)\\t(100,170,\\fscx100\\fscy100)}';
-    default:
-      return '{\\fscx85\\fscy85\\t(0,100,\\fscx100\\fscy100)}';
-  }
+function hexToAssColor(hex, alphaHex = '00') {
+  const clean = String(hex || '#FFFFFF').replace('#', '');
+  if (clean.length !== 6) return `&H${alphaHex}FFFFFF&`;
+  const r = clean.slice(0, 2);
+  const g = clean.slice(2, 4);
+  const b = clean.slice(4, 6);
+  return `&H${alphaHex}${b}${g}${r}&`.toUpperCase();
 }
 
 /**
- * Generates a word-by-word / short-chunk animated .srt file from database caption rows.
- * Supports custom X/Y position and Scale (Z).
+ * Maps horizontal + vertical alignment to ASS Alignment (1-9 numpad layout).
  */
-function writeSrtFile(captions, srtPath, template, customStyle = {}) {
-  const anim = template?.animation || 'pop';
-  const animTag = getAnimationTag(anim);
-  const isEngaging = anim === 'engaging';
-  const chunkSize = isEngaging ? 3 : 2;
+function getAssAlignment(hAlign = 'center', vAlign = 'bottom') {
+  const col = hAlign === 'left' ? 1 : hAlign === 'right' ? 3 : 2;
+  if (vAlign === 'top') return col + 6;
+  if (vAlign === 'middle') return col + 3;
+  return col;
+}
 
-  const hasPos = typeof customStyle.posX === 'number' && typeof customStyle.posY === 'number';
-  // ASS subtitles default to PlayRes 384x288; map percentage (0-100) into 384x288
-  const assX = hasPos ? Math.round((Math.min(95, Math.max(5, customStyle.posX)) / 100) * 384) : 192;
-  const assY = hasPos ? Math.round((Math.min(95, Math.max(10, customStyle.posY)) / 100) * 288) : 250;
-  const posTag = hasPos ? `{\\pos(${assX},${assY})}` : '';
+/**
+ * Generates a full .ass subtitle file with PlayRes 1080x1920, custom styles,
+ * and per-word karaoke/highlight timing.
+ */
+function writeAssFile(captions, assPath, styleConfig = {}) {
+  const font1 = styleConfig.fontFamily1 || styleConfig.font || 'Arial';
+  const color1 = hexToAssColor(styleConfig.color1 || styleConfig.color || '#FFFFFF');
+  const color2 = hexToAssColor(styleConfig.color2 || '#FFD166');
+  const strokeWidth = typeof styleConfig.strokeWidth === 'number' ? styleConfig.strokeWidth : 4;
+  const shadowDepth = typeof styleConfig.shadowDepth === 'number' ? styleConfig.shadowDepth : 2;
+  const textSizePct = typeof styleConfig.textSize === 'number' ? styleConfig.textSize : 100;
+  const fontSize = Math.max(28, Math.round(68 * (textSizePct / 100)));
+  const uppercase = Boolean(styleConfig.uppercase);
+  const maxWordsPerLine = Math.max(1, Math.min(8, Number(styleConfig.maxWordsPerLine) || 3));
+  const alignment = getAssAlignment(styleConfig.hAlign, styleConfig.vAlign);
+  const borderStyle = styleConfig.backgroundBox ? 3 : 1;
+  const backColor = styleConfig.backgroundBox ? '&H80000000&' : '&H64000000&';
 
-  const entries = [];
-  let index = 1;
+  const posX = typeof styleConfig.posX === 'number' ? Math.round((styleConfig.posX / 100) * 1080) : 540;
+  const posY = typeof styleConfig.posY === 'number' ? Math.round((styleConfig.posY / 100) * 1920) : 1344;
+  const posTag = `{\\pos(${posX},${posY})}`;
+
+  const header = `[Script Info]
+Title: OneCaption Burned Subtitles
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,${font1},${fontSize},${color1},${color2},&H00000000&,${backColor},-1,0,0,0,100,100,0,0,${borderStyle},${strokeWidth},${shadowDepth},${alignment},40,40,80,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+`;
+
+  const events = [];
 
   for (const cap of captions) {
     const startMs = toMs(cap.start_time || cap.start);
-    const endMs = Math.max(startMs + 250, toMs(cap.end_time || cap.end));
-    const words = String(cap.text || '').trim().split(/\s+/).filter(Boolean);
-    if (words.length === 0) continue;
+    const endMs = Math.max(startMs + 300, toMs(cap.end_time || cap.end));
+    let rawText = String(cap.text || '').trim();
+    if (!rawText) continue;
+    if (uppercase) rawText = rawText.toUpperCase();
 
+    const words = rawText.split(/\s+/).filter(Boolean);
     const chunks = [];
-    for (let i = 0; i < words.length; i += chunkSize) {
-      chunks.push(words.slice(i, i + chunkSize));
+    for (let i = 0; i < words.length; i += maxWordsPerLine) {
+      chunks.push(words.slice(i, i + maxWordsPerLine));
     }
 
-    const totalDuration = endMs - startMs;
-    const stepMs = totalDuration / chunks.length;
+    const totalMs = endMs - startMs;
+    const chunkMs = totalMs / chunks.length;
 
     chunks.forEach((chunkWords, cIdx) => {
-      const cStart = startMs + cIdx * stepMs;
-      const cEnd = startMs + (cIdx + 1) * stepMs;
+      const cStart = startMs + cIdx * chunkMs;
+      const cEnd = startMs + (cIdx + 1) * chunkMs;
+      const wordCs = Math.max(5, Math.round((cEnd - cStart) / 10 / chunkWords.length));
 
-      let lineText = chunkWords.join(' ');
-      if (isEngaging && chunkWords.length > 1) {
-        const lastWord = chunkWords[chunkWords.length - 1];
-        const lead = chunkWords.slice(0, -1).join(' ');
-        lineText = `${lead}\n{\\fs32\\b1\\c&HFFE8CF&}${lastWord}`;
-      }
+      // Per-word karaoke / active-word highlight
+      const karaokeText = chunkWords.map((w) => `{\\kf${wordCs}}${w}`).join(' ');
+      const animTag =
+        styleConfig.animation === 'pop'
+          ? '{\\fscx85\\fscy85\\t(0,90,\\fscx106\\fscy106)\\t(90,160,\\fscx100\\fscy100)}'
+          : styleConfig.animation === 'fade'
+          ? '{\\fad(100,60)}'
+          : '';
 
-      entries.push(
-        `${index++}\n${msToSrtTimestamp(cStart)} --> ${msToSrtTimestamp(cEnd)}\n${posTag}${animTag}${lineText}\n`
+      events.push(
+        `Dialogue: 0,${msToAssTimestamp(cStart)},${msToAssTimestamp(cEnd)},Default,,0,0,0,,${posTag}${animTag}${karaokeText}`
       );
     });
   }
 
-  fs.writeFileSync(srtPath, entries.join('\n'), 'utf8');
-  return srtPath;
+  fs.writeFileSync(assPath, header + events.join('\n') + '\n', 'utf8');
+  return assPath;
 }
 
 /**
- * Converts #RRGGBB hex color to ASS subtitle &H00BBGGRR& format.
+ * Burns the .ass subtitle file permanently into the video using FFmpeg.
  */
-function hexToAssColor(hex) {
-  const clean = String(hex || '#FFFFFF').replace('#', '');
-  if (clean.length !== 6) return '&H00FFFFFF&';
-  const r = clean.slice(0, 2);
-  const g = clean.slice(2, 4);
-  const b = clean.slice(4, 6);
-  return `&H00${b}${g}${r}&`.toUpperCase();
-}
-
-/**
- * Maps template position to ASS Alignment (2 = bottom-center, 5 = middle-center, 8 = top-center).
- */
-function getAlignment(position) {
-  if (position === 'top') return 8;
-  if (position === 'center') return 5;
-  return 2;
-}
-
-/**
- * Renders styled captions onto the video using FFmpeg.
- */
-function renderCaptionedVideo({ inputVideoPath, srtPath, template, outputPath, crf = 23, scale1080p = false, customStyle = {} }) {
+function renderCaptionedVideo({ inputVideoPath, assPath, outputPath, crf = 23, resolution = '1080p' }) {
   return new Promise((resolve, reject) => {
-    const escapedSrt = srtPath.replace(/\\/g, '/').replace(/:/g, '\\:');
-    const fontName = template.font || 'Impact';
-    const scaleFactor = typeof customStyle.scale === 'number' ? customStyle.scale : 1;
-    const fontSize = Math.max(12, Math.round(((template.size || 48) / 2) * scaleFactor));
-    const primaryColour = hexToAssColor(template.color);
-    const alignment = getAlignment(template.position);
+    const escapedAss = assPath.replace(/\\/g, '/').replace(/:/g, '\\:');
+    const targetHeight = resolution === '720p' ? 720 : 1080;
+    const filters = [`scale=-2:${targetHeight}`, `ass='${escapedAss}'`];
 
-    const forceStyle = `FontName=${fontName},FontSize=${fontSize},PrimaryColour=${primaryColour},Alignment=${alignment},Outline=2,Shadow=1`;
-    const filters = [];
-
-    if (scale1080p) {
-      filters.push('scale=-2:1080');
-    }
-    filters.push(`subtitles='${escapedSrt}':force_style='${forceStyle}'`);
+    console.log(`[FFmpeg] Rendering ${resolution} (CRF ${crf}) with ASS filter: ${assPath}`);
 
     ffmpeg(inputVideoPath)
       .videoFilters(filters)
@@ -159,8 +155,12 @@ function renderCaptionedVideo({ inputVideoPath, srtPath, template, outputPath, c
       .audioCodec('aac')
       .outputOptions([`-crf ${crf}`, '-preset fast', '-movflags +faststart'])
       .output(outputPath)
-      .on('end', () => resolve(outputPath))
+      .on('end', () => {
+        console.log(`[FFmpeg] Render complete: ${outputPath}`);
+        resolve(outputPath);
+      })
       .on('error', (err) => {
+        console.error(`[FFmpeg] Error: ${err.message}`);
         reject(new Error(`FFmpeg render failed: ${err.message}`));
       })
       .run();
@@ -168,6 +168,6 @@ function renderCaptionedVideo({ inputVideoPath, srtPath, template, outputPath, c
 }
 
 module.exports = {
-  writeSrtFile,
+  writeAssFile,
   renderCaptionedVideo,
 };

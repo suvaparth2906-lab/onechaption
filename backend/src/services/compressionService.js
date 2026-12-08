@@ -5,15 +5,12 @@ const { renderCaptionedVideo } = require('./ffmpegService');
 
 /**
  * Renders and compresses the captioned video, guaranteeing output is under 1GB.
- * Step 1: CRF 23 (good quality, small size).
- * Step 2: If > 1GB, reduce resolution to 1080p with CRF 25.
- * Step 3: If still > 1GB, try CRF 28 at 1080p.
  */
-async function renderAndCompressUnder1GB({ inputVideoPath, srtPath, template, outputDir, baseName, customStyle = {} }) {
+async function renderAndCompressUnder1GB({ inputVideoPath, assPath, outputDir, baseName, resolution = '1080p' }) {
   const attempts = [
-    { crf: 23, scale1080p: false, suffix: 'crf23' },
-    { crf: 25, scale1080p: true, suffix: '1080p-crf25' },
-    { crf: 28, scale1080p: true, suffix: '1080p-crf28' },
+    { crf: 23, resolution, suffix: `${resolution}-crf23` },
+    { crf: 26, resolution: '720p', suffix: '720p-crf26' },
+    { crf: 28, resolution: '720p', suffix: '720p-crf28' },
   ];
 
   let lastError = null;
@@ -23,12 +20,10 @@ async function renderAndCompressUnder1GB({ inputVideoPath, srtPath, template, ou
     try {
       await renderCaptionedVideo({
         inputVideoPath,
-        srtPath,
-        template,
+        assPath,
         outputPath,
         crf: attempt.crf,
-        scale1080p: attempt.scale1080p,
-        customStyle,
+        resolution: attempt.resolution,
       });
 
       const stats = fs.statSync(outputPath);
@@ -40,7 +35,6 @@ async function renderAndCompressUnder1GB({ inputVideoPath, srtPath, template, ou
         };
       }
 
-      // Over 1GB: remove oversized file and try next compression tier
       fs.unlinkSync(outputPath);
     } catch (err) {
       lastError = err;

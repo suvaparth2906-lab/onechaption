@@ -2,14 +2,14 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { supabase, STORAGE_BUCKETS } = require('../config/supabase');
-const { writeSrtFile } = require('../services/ffmpegService');
+const { writeAssFile } = require('../services/ffmpegService');
 const { renderAndCompressUnder1GB } = require('../services/compressionService');
 
 async function applyCaptionStyle(req, res) {
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'onechaption-render-'));
 
   try {
-    const { video_id, template_id, custom_template, custom_style, edited_captions } = req.body || {};
+    const { video_id, template_id, custom_template, custom_style, edited_captions, resolution } = req.body || {};
     if (!video_id || (!template_id && !custom_template)) {
       return res.status(400).json({ error: 'video_id and template_id (or custom_template) are required.' });
     }
@@ -81,17 +81,21 @@ async function applyCaptionStyle(req, res) {
     const arrayBuffer = await response.arrayBuffer();
     fs.writeFileSync(inputVideoPath, Buffer.from(arrayBuffer));
 
-    // 5. Generate SRT & render styled captions under 1GB
-    const srtPath = path.join(workDir, `captions-${video_id}.srt`);
-    writeSrtFile(finalCaptions, srtPath, template, custom_style || {});
+    // 5. Generate ASS & render styled captions under 1GB
+    console.log(`[Render] Building ASS subtitles for video ${video_id} (${resolution || '1080p'})`);
+    const assPath = path.join(workDir, `captions-${video_id}.ass`);
+    const mergedStyle = {
+      ...template,
+      ...(custom_style || {}),
+    };
+    writeAssFile(finalCaptions, assPath, mergedStyle);
 
     const { outputPath, fileSizeMb } = await renderAndCompressUnder1GB({
       inputVideoPath,
-      srtPath,
-      template,
+      assPath,
       outputDir: workDir,
       baseName: `rendered-${video_id}`,
-      customStyle: custom_style || {},
+      resolution: resolution === '720p' ? '720p' : '1080p',
     });
 
     // 6. Upload rendered video to Supabase Storage
