@@ -110,6 +110,7 @@ export function App() {
   const styleImageInputRef = useRef<HTMLInputElement>(null);
 
   const applyTemplateToEditor = (tpl: CaptionTemplateConfig) => {
+    setRenderedUrl(null);
     setSelectedTemplate(tpl);
     setFontFamily1(tpl.fontFamily1);
     setFontFamily2(tpl.fontFamily2);
