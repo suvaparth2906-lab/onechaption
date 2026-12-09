@@ -476,30 +476,47 @@ export function App() {
                         }`}
                       >
                         <div
-                          className="min-h-[56px] flex flex-col items-center justify-center text-xs leading-tight"
+                          className="min-h-[58px] flex flex-col items-center justify-center leading-tight"
                           style={{
                             fontFamily: tpl.fontFamily1,
                             color: tpl.color1,
+                            fontSize: tpl.maxWordsPerLine <= 2 ? '14px' : '11.5px',
+                            fontWeight: tpl.uppercase ? 900 : 700,
+                            letterSpacing: tpl.uppercase ? '0.04em' : 'normal',
                             textTransform: tpl.uppercase ? 'uppercase' : 'none',
+                            textShadow:
+                              tpl.animation === 'glow'
+                                ? `0 0 12px ${tpl.color2}, 0 0 4px ${tpl.color2}`
+                                : '0 2px 4px rgba(0,0,0,0.8)',
+                            WebkitTextStroke:
+                              tpl.strokeWidth >= 4 ? '0.6px #000' : 'none',
+                            backgroundColor: tpl.backgroundBox ? 'rgba(255,255,255,0.12)' : 'transparent',
+                            padding: tpl.backgroundBox ? '6px 10px' : '0',
+                            borderRadius: tpl.backgroundBox ? '8px' : '0',
                           }}
                         >
-                          {tpl.category === 'Multiline' ? (
+                          {tpl.category === 'Multiline' || tpl.maxWordsPerLine >= 4 ? (
                             <>
-                              <span className="font-bold">The quick brown</span>
+                              <span>The quick brown</span>
                               <span
                                 style={{
                                   fontFamily: tpl.fontFamily2,
                                   color: tpl.color2,
-                                  fontWeight: 800,
+                                  fontStyle: tpl.fontFamily2 === 'Charm' || tpl.fontFamily2 === 'Playfair Display' ? 'italic' : 'normal',
                                 }}
                               >
                                 fox jumps over
                               </span>
                             </>
-                          ) : tpl.category === 'Word' ? (
+                          ) : tpl.category === 'Word' || tpl.maxWordsPerLine === 1 ? (
                             <span
-                              className="text-base font-black tracking-wide"
-                              style={{ color: tpl.color2 }}
+                              className="text-base font-black tracking-wider"
+                              style={{
+                                color: tpl.highlightMode === 'box' ? '#FFFFFF' : tpl.color2,
+                                backgroundColor: tpl.highlightMode === 'box' ? tpl.color2 : 'transparent',
+                                padding: tpl.highlightMode === 'box' ? '2px 10px' : '0',
+                                borderRadius: '6px',
+                              }}
                             >
                               QUICK
                             </span>
@@ -509,6 +526,7 @@ export function App() {
                               <span
                                 style={{
                                   fontFamily: tpl.fontFamily2,
+                                  fontStyle: tpl.fontFamily2 === 'Charm' || tpl.fontFamily2 === 'Playfair Display' ? 'italic' : 'normal',
                                   color: tpl.highlightMode === 'box' ? '#FFFFFF' : tpl.color2,
                                   backgroundColor: tpl.highlightMode === 'box' ? tpl.color2 : 'transparent',
                                   padding: tpl.highlightMode === 'box' ? '2px 6px' : '0',
