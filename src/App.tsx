@@ -636,7 +636,10 @@ export function App() {
                           backgroundColor: backgroundBox ? 'rgba(0,0,0,0.65)' : 'transparent',
                           padding: backgroundBox ? '4px 10px' : '0',
                           borderRadius: '8px',
-                          textShadow: `${shadowDepth}px ${shadowDepth}px 4px rgba(0,0,0,0.85)`,
+                          textShadow:
+                            animation === 'glow'
+                              ? `0 0 18px ${color2}, 0 0 8px ${color2}, ${shadowDepth}px ${shadowDepth}px 4px rgba(0,0,0,0.9)`
+                              : `${shadowDepth}px ${shadowDepth}px 4px rgba(0,0,0,0.85)`,
                           WebkitTextStroke: strokeWidth > 0 ? `${Math.min(2, strokeWidth / 2)}px #000` : 'none',
                         }}
                       >
