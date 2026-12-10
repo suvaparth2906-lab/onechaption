@@ -86,11 +86,12 @@ Title: OneCaption Burned Subtitles
 ScriptType: v4.00+
 PlayResX: 1080
 PlayResY: 1920
+WrapStyle: 0
 ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,${font1},${fontSize},${color1},${color2},&H00000000&,${backColor},-1,0,0,0,100,100,0,0,${borderStyle},${strokeWidth},${shadowDepth},${alignment},40,40,80,1
+Style: Default,${font1},${fontSize},${color1},${color2},&H00000000&,${backColor},-1,0,0,0,100,100,0,0,${borderStyle},${strokeWidth},${shadowDepth},${alignment},60,60,80,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -141,7 +142,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 /**
  * Burns the .ass subtitle file permanently into the video using FFmpeg.
  */
-function renderCaptionedVideo({ inputVideoPath, assPath, outputPath, crf = 23, resolution = '1080p' }) {
+function renderCaptionedVideo({ inputVideoPath, assPath, outputPath, crf = 20, resolution = '1080p' }) {
   return new Promise((resolve, reject) => {
     const escapedAss = assPath.replace(/\\/g, '/').replace(/:/g, '\\:');
     const targetHeight = resolution === '720p' ? 720 : 1080;

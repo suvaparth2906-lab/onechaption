@@ -404,7 +404,7 @@ export function App() {
         {/* 3-Column Studio */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* LEFT PANEL: Captions / Transcript */}
-          <aside className="glass lg:col-span-4 p-4 flex flex-col max-h-[80vh]">
+          <aside className="glass order-2 lg:order-1 lg:col-span-4 p-4 flex flex-col max-h-[48vh] lg:max-h-[80vh]">
             <div className="flex items-center justify-between gap-2 mb-3">
               <div className="flex gap-1.5">
                 <button
@@ -599,7 +599,7 @@ export function App() {
           </aside>
 
           {/* CENTER PANEL: Video Preview + Live Caption Overlay + Timeline */}
-          <main className="glass lg:col-span-5 p-4 flex flex-col justify-between">
+          <main className="glass order-1 lg:order-2 lg:col-span-5 p-4 flex flex-col justify-between">
             <div className="relative flex-1 flex items-center justify-center rounded-2xl bg-black/60 overflow-hidden min-h-[380px]">
               {renderedUrl || localVideoUrl ? (
                 <>
@@ -722,7 +722,7 @@ export function App() {
           </main>
 
           {/* RIGHT PANEL: Edit Caption */}
-          <aside className="glass lg:col-span-3 p-4 space-y-4">
+          <aside className="glass order-3 lg:col-span-3 p-4 space-y-4">
             <h2 className="text-sm font-semibold text-glass">Edit Caption</h2>
 
             {/* Position X / Y */}
